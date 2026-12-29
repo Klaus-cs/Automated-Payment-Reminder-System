@@ -1,6 +1,5 @@
 import {app,BrowserWindow,ipcMain,Menu,Tray,nativeImage,shell} from 'electron'
 import {join} from 'node:path'
-import {homedir} from 'node:os'
 import {AppService} from '../core/service'
 let win:BrowserWindow|undefined,tray:Tray|undefined,service:AppService,quitting=false
 const data=join(app.getPath('userData'),'data','photodesk.sqlite')
@@ -16,4 +15,4 @@ app.whenReady().then(()=>{
  create();tray=new Tray(nativeImage.createEmpty());const menu=Menu.buildFromTemplate([{label:'打开催拍工作台',click:()=>{win?.show();win?.focus()}},{label:'退出',click:()=>{quitting=true;app.quit()}}]);tray.setToolTip('催拍工作台');tray.setContextMenu(menu)
  app.on('second-instance',()=>{win?.show();win?.focus()})
 })
-app.on('before-quit',()=>{quitting=true;service?.store.close()})
+app.on('before-quit',()=>{quitting=true;service?.close()})

@@ -55,7 +55,8 @@ export const command=z.discriminatedUnion('op',[
  z.object({op:z.literal('enabled'),value:z.boolean()}),
  z.object({op:z.literal('decide'),key:z.string(),action:z.enum(['approve','reject','cancel'])}),
  z.object({op:z.literal('preview'),id:openId,token:z.string().optional()}),
- z.object({op:z.enum(['view','sync','prepare','simulate'])})
+ z.object({op:z.enum(['view','sync','prepare','simulate'])}),
+ z.object({op:z.literal('dispatch'),key:z.string(),force:z.boolean().optional()})
 ])
 export type Command=z.infer<typeof command>
 export type Reply={view:View,card?:Card}
