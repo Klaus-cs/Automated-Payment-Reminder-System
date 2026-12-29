@@ -15,8 +15,8 @@ export class Feishu {
  start(){
   if(this.mode!=='live'||!this.config.appId||!this.config.appSecret)return
   const dispatcher=new lark.EventDispatcher({})
-  dispatcher.register({ 'im.message.receive_v1': async (data:any)=>{const x=data?.event?.sender?.sender_id; if(x?.open_id)await this.onMessage({app:this.config.appId,tenant:String(data?.event?.tenant_key??''),person:x.open_id},String(data?.event?.message?.content??''))} })
-  dispatcher.register({ 'card.action.trigger': async (data:any)=>{const x=data?.event?.operator;const result=x?.open_id?await this.onCard({app:this.config.appId,tenant:String(data?.event?.tenant_key??''),person:x.open_id},data?.event?.action?.value??{}):undefined;return result?{toast:{type:'success',content:'已处理'},card:result}:undefined} })
+  dispatcher.register({ 'im.message.receive_v1': async (data:any)=>{const x=data?.sender?.sender_id??data?.event?.sender?.sender_id; if(x?.open_id){const raw=String(data?.message?.content??data?.event?.message?.content??'');let text=raw;try{text=JSON.parse(raw)?.text??raw}catch{}await this.onMessage({app:String(data?.app_id??this.config.appId),tenant:String(data?.tenant_key??data?.event?.tenant_key??''),person:x.open_id},text)}} })
+  dispatcher.register({ 'card.action.trigger': async (data:any)=>{const x=data?.operator??data?.event?.operator;const person=x?.open_id??data?.open_id??data?.event?.open_id;const result=person?await this.onCard({app:String(data?.app_id??this.config.appId),tenant:String(data?.tenant_key??data?.event?.tenant_key??''),person},data?.action?.value??data?.event?.action?.value??{}):undefined;return result?{toast:{type:'success',content:'已处理'},card:result}:undefined} })
   const ws=new lark.WSClient({appId:this.config.appId,appSecret:this.config.appSecret,domain:lark.Domain.Feishu,loggerLevel:lark.LoggerLevel.warn})
   ws.start({eventDispatcher:dispatcher});this.ready=true
  }
