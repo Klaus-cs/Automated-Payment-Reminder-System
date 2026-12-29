@@ -16,7 +16,12 @@ describe('MVP local service',()=>{
   const prepared=app.view().batch
   expect(prepared?.status).toBe('待审核')
   expect(prepared?.lines.length).toBeGreaterThan(0)
+  expect(prepared?.draft?.source).toBe('ai')
+  await app.execute({op:'edit-draft',key:prepared!.key,title:'请关注今日拍摄进度',body:'请各区域负责人及时跟进待催拍点位。'})
+  expect(app.view().batch?.draft?.source).toBe('manual')
+  expect(app.view().batch?.draft?.body).toBe('请各区域负责人及时跟进待催拍点位。')
   await app.execute({op:'decide',key:prepared!.key,action:'approve'})
+  await expect(app.execute({op:'edit-draft',key:prepared!.key,title:'不能再改',body:'批次已审核'})).rejects.toThrow('批次已审核')
   await app.execute({op:'dispatch',key:prepared!.key,force:true})
   const done=app.view().batch
   expect(done?.status).toBe('已结束')

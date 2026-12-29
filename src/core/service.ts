@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto'
 import {Store} from './db'
-import {authorization,command,day,fresh,initialPlan,slot,totals,type Card,type Command,type Grant,type Identity,type Reply,type Snapshot,type State} from './model'
+import {authorization,command,day,fresh,initialPlan,slot,totals,type Card,type Command,type Draft,type Grant,type Identity,type Reply,type Snapshot,type State} from './model'
 import {demo,readSource} from './source'
 import {Feishu,type FeishuConfig} from './feishu'
 export class AppService {
@@ -32,6 +32,7 @@ export class AppService {
    case 'stop':this.store.stopGrant(c.id,c.reason);break
    case 'prepare':await this.prepare();break
    case 'decide':await this.decide(c.key,c.action);break
+   case 'edit-draft':await this.editDraft(c.key,c.title,c.body);break
    case 'dispatch':await this.dispatch(c.key,Boolean(c.force));break
    case 'preview':{const g=state.grants.find(x=>x.id===c.id);card=g?this.overview(g):this.denied();break}
   }
@@ -40,6 +41,10 @@ export class AppService {
  view(){const s=this.store.state(),areas=this.snapshot.areas.map(a=>({...a,...totals(this.snapshot.points.filter(p=>p.area===a.id))}));const summary=totals(this.snapshot.points);return {grants:s.grants,candidates:[],plan:s.plan,snapshot:undefined,batch:s.batch,history:s.history,error:s.error,enabled:s.enabled,revision:s.revision,demo:!this.feishu.isReady()||this.feishu.mode==='demo',connected:this.feishu.isReady(),now:Date.now(),source:this.snapshot.source,synced:this.snapshot.synced,areas,logs:this.store.logs(),summary,today:Date.now(),ok:fresh(this.snapshot,Date.now())}}
  private overview(g?:Grant):Card{const p=g?this.snapshot.points.filter(x=>x.area===this.snapshot.areas.find(a=>a.name===g.area)?.id):this.snapshot.points;const t=totals(p);return {title:g?g.area:'全国演示概览',lines:[`完成率 ${t.rate} · 已完成 ${t.done}/${t.all} · 待催拍 ${t.todo}`,`数据截至 ${new Date(this.snapshot.source).toLocaleString('zh-CN')}`],buttons:[{name:'待催拍明细',token:'pending'},{name:'刷新',token:'refresh'}]}}
  private denied():Card{return {title:'暂无查看权限',lines:['请联系催拍负责人确认授权'],buttons:[]}}
+ private generateDraft(lines:{area:string;points:Snapshot['points']}[]):Draft{
+  const pointCount=lines.reduce((n,x)=>n+x.points.length,0),areas=lines.map(x=>x.area).join('、')
+  return {title:'拍摄提醒 · 请及时跟进',body:`各位负责人，请及时完成所属区域的待催拍点位。当前涉及 ${lines.length} 个区域、${pointCount} 个点位（${areas}）。请优先跟进本月断档和待补拍，完成后及时更新拍摄结果。数据截至 ${new Date(this.snapshot.source).toLocaleString('zh-CN')}。`,source:'ai',updated:Date.now()}
+ }
  private async message(id:Identity,text:string){const g=this.store.state().grants.find(x=>x.id===id.person);if(!g||authorization(g,Date.now())!=='已授权'||g.app&&g.app!==id.app||g.tenant&&g.tenant!==id.tenant){this.store.audit('deny',id.person+' · 企业、应用或身份未授权');if(this.feishu.mode==='live')return;return this.feishu.sendText(id.person,'暂无查看权限',randomUUID())}await this.feishu.send(id.person,this.overview(g),randomUUID())}
  private async card(id:Identity,value:Record<string,unknown>){const g=this.store.state().grants.find(x=>x.id===id.person);if(!g||authorization(g,Date.now())!=='已授权')return this.denied();return this.overview(g)}
  private async prepare(){
@@ -53,8 +58,13 @@ export class AppService {
    const points=this.snapshot.points.filter(x=>x.area===areaId&&x.status!=='uploaded'&&x.status!=='long_missing')
    return {id:g.id,name:g.name,area:g.area,region:areaId??'',version:g.version,points}
   }).filter(x=>x.points.length)
-  const batch={key:day(Date.now())+'-01',date:day(Date.now()),send:s.send,end:s.end,created:Date.now(),source:this.snapshot.source,status:lines.length?'待审核':'无需催拍',lines}
+  const batch={key:day(Date.now())+'-01',date:day(Date.now()),send:s.send,end:s.end,created:Date.now(),source:this.snapshot.source,draft:lines.length?this.generateDraft(lines):undefined,status:lines.length?'待审核':'无需催拍',lines}
   this.store.saveBatch(batch);this.store.audit('batch',lines.length?'已生成 '+lines.length+' 位负责人待审核批次':'没有需要催拍的负责人')
+ }
+ private async editDraft(key:string,title:string,body:string){
+  const b=this.store.state().batch;if(!b||b.key!==key)throw Error('找不到待审核批次')
+  if(b.status!=='待审核')throw Error('批次已审核，不能修改文案')
+  b.draft={title,body,source:'manual',updated:Date.now()};this.store.saveBatch(b);this.store.audit('batch',key+' · 已修改审核文案')
  }
  private async decide(key:string,action:string){
   const b=this.store.state().batch;if(!b||b.key!==key)throw Error('找不到待审核批次')
@@ -75,10 +85,11 @@ export class AppService {
   if(b.status==='已结束')return
   if(!fresh(this.snapshot,Date.now())){b.status='需重审';this.store.saveBatch(b);throw Error('数据超过 4 小时，无法发送')}
   if(Date.now()>b.end){b.status='已过期';this.store.saveBatch(b);this.store.audit('batch',b.key+' · 超过发送窗口');return}
+  const draft=b.draft??{title:'拍摄提醒',body:'请查看本人负责区域的待催拍清单。',source:'ai' as const,updated:b.created}
   for(const line of b.lines){
    const current=this.store.state().grants.find(g=>g.id===line.id)
    if(!current||current.version!==line.version||authorization(current,Date.now())!=='已授权'){line.result='已跳过 · 授权已变化';continue}
-   try{const id=await this.feishu.send(line.id,{title:'拍摄提醒',lines:['请查看本人负责区域的待催拍清单。','数据截至 '+new Date(this.snapshot.source).toLocaleString('zh-CN')],buttons:[{name:'查看我的进度',token:'overview'}]},b.key+'-'+line.id);line.result='已受理 · '+id}catch(e){line.result='发送失败 · '+(e instanceof Error?e.message:'未知错误')}
+   try{const id=await this.feishu.send(line.id,{title:draft.title,lines:draft.body.split(/\r?\n/).filter(Boolean),buttons:[{name:'查看我的进度',token:'overview'}]},b.key+'-'+line.id);line.result='已受理 · '+id}catch(e){line.result='发送失败 · '+(e instanceof Error?e.message:'未知错误')}
   }
   b.status='已结束';this.store.saveBatch(b);this.store.audit('batch',b.key+' · 审核通过并逐人发送')
  }

@@ -42,7 +42,8 @@ export const binding=z.object({id:openId,name:z.string().trim().min(1).max(40),a
 export type Grant={id:string,name:string,area:string,enabled:boolean,expires:number,version:number,tenant?:string,app?:string}
 export const authorization=(g:Grant,now:number)=>!g.enabled?'已停用':g.expires<=now?'已过期':'已授权'
 export type Line={id:string,name:string,area:string,region:string,version:number,points:Point[],result?:string}
-export type Batch={key:string,date:string,send:number,end:number,created:number,source:number,approved?:number,lines:Line[],status:'提示中'|'待审核'|'已批准'|'已取消'|'已驳回'|'已结束'|'已过期'|'需重审'|'提示未确认'|'无需催拍'}
+export type Draft={title:string,body:string,source:'ai'|'manual',updated:number}
+export type Batch={key:string,date:string,send:number,end:number,created:number,source:number,approved?:number,draft?:Draft,lines:Line[],status:'提示中'|'待审核'|'已批准'|'已取消'|'已驳回'|'已结束'|'已过期'|'需重审'|'提示未确认'|'无需催拍'}
 export type Audit={time:number,kind:string,detail:string}
 export type Page='overview'|'pending'|'stores'
 export type Card={title:string,lines:string[],buttons:{name:string,token:string}[]}
@@ -54,6 +55,7 @@ export const command=z.discriminatedUnion('op',[
  z.object({op:z.literal('stop'),id:openId,reason:z.string().trim().min(1).max(120)}),
  z.object({op:z.literal('enabled'),value:z.boolean()}),
  z.object({op:z.literal('decide'),key:z.string(),action:z.enum(['approve','reject','cancel'])}),
+ z.object({op:z.literal('edit-draft'),key:z.string(),title:z.string().trim().min(1).max(80),body:z.string().trim().min(1).max(1000)}),
  z.object({op:z.literal('preview'),id:openId,token:z.string().optional()}),
  z.object({op:z.enum(['view','sync','prepare','simulate'])}),
  z.object({op:z.literal('dispatch'),key:z.string(),force:z.boolean().optional()})
