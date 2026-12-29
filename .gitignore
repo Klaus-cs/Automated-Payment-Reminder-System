@@ -1,0 +1,13 @@
+node_modules/
+dist/
+release/
+coverage/
+*.log
+*.sqlite*
+*.db
+*.pfx
+*.pem
+.env*
+*.local.*
+.electron/
+test-results/

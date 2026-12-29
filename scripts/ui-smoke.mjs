@@ -1,0 +1,23 @@
+import {chromium} from 'playwright-core'
+import {createServer} from 'node:http'
+import {readFile} from 'node:fs/promises'
+import {join,extname} from 'node:path'
+const root=join(process.cwd(),'dist/ui')
+const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css'}
+const server=createServer(async(req,res)=>{try{const f=join(root,req.url==='/'?'index.html':req.url);res.setHeader('Content-Type',mime[extname(f)]||'application/octet-stream');res.end(await readFile(f))}catch{res.statusCode=404;res.end()}})
+await new Promise(r=>server.listen(4174,r))
+import {strict as assert} from 'node:assert'
+const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true})
+try{
+ const page=await browser.newPage({viewport:{width:1200,height:800}});page.on('pageerror',e=>console.error('PAGE',e.message));page.on('console',m=>console.error('CONSOLE',m.text()))
+ const state={connected:false,demo:true,ok:true,error:'演示数据',source:Date.now(),synced:Date.now(),summary:{todo:3,rate:'66.7%',done:6,all:9,stores:4},areas:[{id:'r0',name:'华北区域',todo:3,rate:'66.7%'}],grants:[{id:'ou_demo01',name:'张三',area:'华北区域',enabled:true,expires:Date.now()+1e7,version:1}],logs:[],plan:{time:'10:15',days:[1,2,3,4,5,6,0],exceptions:{},paused:false},enabled:false,batch:undefined}
+ await page.addInitScript(s=>{window.photodesk={state:async()=>s,command:async()=>({view:s}),open:async()=>{}}},state)
+ await page.goto('http://127.0.0.1:4174/')
+ await page.waitForTimeout(1000);console.log('BODY',await page.locator('body').innerText());await page.locator('h1').waitFor({timeout:5000})
+ assert((await page.locator('body').innerText()).includes('拍摄进度与催拍状态'))
+ await page.locator('button', {hasText:'安全风控看台'}).click()
+ assert((await page.locator('body').innerText()).includes('只有已确认的飞书 Open ID'))
+ await page.setViewportSize({width:390,height:800})
+ assert((await page.evaluate(()=>document.documentElement.scrollWidth))<=390)
+ console.log('ui smoke PASS')
+}finally{await browser.close();server.close()}
