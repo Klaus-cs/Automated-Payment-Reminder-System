@@ -8,6 +8,8 @@ export class AppService {
  private snapshot:Snapshot
  private sourceReady:boolean
  private feishu:Feishu
+ private appId:string
+ private tenantKey:string
  private lastSync=0
  private lastSourceAttempt=0
  private timer?:NodeJS.Timeout
@@ -15,6 +17,7 @@ export class AppService {
  private syncing=false
  private sending=new Set<string>()
  constructor(file:string,config:FeishuConfig={mode:'demo',appId:'',appSecret:''}){
+  this.appId=config.appId||process.env.FEISHU_APP_ID||'';this.tenantKey=config.tenantKey||process.env.FEISHU_TENANT_KEY||''
   this.store=new Store(file);const state=this.store.state();this.sourceReady=config.mode==='demo'||Boolean(state.snapshot&&process.env.SOURCE_URL&&this.store.meta('source_mode')==='live');this.snapshot=state.snapshot??demo(Date.now());this.lastSync=this.snapshot.synced
   if(!state.snapshot&&config.mode==='demo'){this.store.saveSnapshot(this.snapshot);this.store.meta('source_mode','demo')}
   if(config.mode==='live'&&!this.sourceReady)this.store.setError('真实模式未同步数据，请配置 SOURCE_URL')
@@ -34,7 +37,7 @@ export class AppService {
    case 'sync': await this.sync();break
    case 'plan':this.store.setPlan(c.value);break
    case 'enabled':this.store.setEnabled(c.value);break
-   case 'bind':{const now=Date.now(),existing=state.grants.find(g=>g.id===c.value.id);if(existing&&existing.area!==c.value.area&&authorization(existing,now)==='已授权')throw Error('该 Open ID 已绑定其他区域，请先停用原授权');const g:Grant={id:c.value.id,name:c.value.name,area:c.value.area,enabled:true,expires:now+c.value.duration*86400000,version:(existing?.version??0)+1,app:process.env.FEISHU_APP_ID??'',tenant:process.env.FEISHU_TENANT_KEY??''};this.store.addGrant(g);break}
+   case 'bind':{const now=Date.now(),existing=state.grants.find(g=>g.id===c.value.id);if(existing&&existing.area!==c.value.area&&authorization(existing,now)==='已授权')throw Error('该 Open ID 已绑定其他区域，请先停用原授权');const g:Grant={id:c.value.id,name:c.value.name,area:c.value.area,enabled:true,expires:now+c.value.duration*86400000,version:(existing?.version??0)+1,app:this.appId,tenant:this.tenantKey};this.store.addGrant(g);break}
    case 'stop':this.store.stopGrant(c.id,c.reason);break
    case 'prepare':await this.prepare();break
    case 'decide':await this.decide(c.key,c.action);break
