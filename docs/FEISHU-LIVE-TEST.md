@@ -43,6 +43,8 @@ npm run live:local
 
 拿到真实数据接口后，把数据源地址替换成公司批准的 HTTPS 地址即可。
 
+首次 live 启动成功后，应用会把飞书应用配置写入 Windows 安全存储。后续可以直接执行 `npm start`，打开“安全风控看台”并点击“飞书授权登录”。请先在飞书应用安全设置中加入完整回调地址 `http://localhost:18888/oauth/callback`。回调只监听本机，授权请求使用 PKCE 和 state 校验。
+
 ```powershell
 $env:FEISHU_MODE="live"
 $env:FEISHU_APP_ID="cli_xxx"

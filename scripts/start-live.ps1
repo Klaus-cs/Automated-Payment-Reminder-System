@@ -16,6 +16,7 @@ function Read-SecretValue([string]$label) {
 }
 
 $env:FEISHU_MODE = 'live'
+$env:FEISHU_FORCE_CONFIG = '1'
 $env:FEISHU_APP_ID = Read-RequiredValue 'Feishu App ID (starts with cli_)'
 $env:FEISHU_APP_SECRET = Read-SecretValue 'Feishu App Secret (hidden input)'
 $env:FEISHU_TENANT_KEY = Read-RequiredValue 'Feishu Tenant Key'

@@ -19,6 +19,7 @@ try{
  assert(await page.locator('textarea').inputValue()==='请各区域负责人及时跟进待催拍点位。')
  await page.locator('button', {hasText:'安全风控看台'}).click()
  assert((await page.locator('body').innerText()).includes('只有已确认的飞书 Open ID'))
+ assert((await page.locator('body').innerText()).includes('飞书授权登录'))
  assert(await page.locator('input[placeholder*="Open ID"]').count()===1)
  await page.locator('input[placeholder*="Open ID"]').fill('ou_demo02')
  await page.locator('input[placeholder="负责人姓名"]').fill('李四')
