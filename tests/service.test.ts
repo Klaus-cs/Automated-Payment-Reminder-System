@@ -66,6 +66,7 @@ describe('MVP local service',()=>{
  it('does not fall back to demo data in live mode',async()=>{
   const d=mkdtempSync(join(tmpdir(),'photodesk-'));dirs.push(d);const app=new AppService(join(d,'state.sqlite'),{mode:'live',appId:'',appSecret:''});apps.push(app)
   expect(app.view().demo).toBe(false);expect(app.view().connected).toBe(false);expect(app.view().ok).toBe(false)
+  expect(app.view().areas).toHaveLength(0);expect(app.view().summary.all).toBe(0)
   await expect(app.execute({op:'sync'})).rejects.toThrow('真实模式未配置 SOURCE_URL')
  })
  it('does not retry a failed send automatically',async()=>{

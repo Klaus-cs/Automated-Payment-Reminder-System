@@ -42,3 +42,4 @@ export function demo(now:number):Snapshot{
  }}
  return {areas,points,source:Math.floor(now/(60*MIN))*60*MIN,synced:now,month:day(now).slice(0,7)}
 }
+export function emptySnapshot(now:number):Snapshot{return {month:day(now).slice(0,7),source:0,synced:0,areas:[],points:[]}}

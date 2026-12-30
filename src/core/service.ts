@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto'
 import {Store} from './db'
 import {authorization,command,day,fresh,initialPlan,slot,totals,type Card,type Command,type Draft,type Grant,type Identity,type Reply,type Snapshot,type State} from './model'
-import {demo,readSource} from './source'
+import {demo,emptySnapshot,readSource} from './source'
 import {Feishu,type FeishuConfig} from './feishu'
 export class AppService {
  readonly store:Store
@@ -18,7 +18,7 @@ export class AppService {
  private sending=new Set<string>()
  constructor(file:string,config:FeishuConfig={mode:'demo',appId:'',appSecret:''}){
   this.appId=config.appId||process.env.FEISHU_APP_ID||'';this.tenantKey=config.tenantKey||process.env.FEISHU_TENANT_KEY||''
-  this.store=new Store(file);const state=this.store.state();this.sourceReady=config.mode==='demo'||Boolean(state.snapshot&&process.env.SOURCE_URL&&this.store.meta('source_mode')==='live');this.snapshot=state.snapshot??demo(Date.now());this.lastSync=this.snapshot.synced
+  this.store=new Store(file);const state=this.store.state();const liveSnapshotReady=Boolean(state.snapshot&&process.env.SOURCE_URL&&this.store.meta('source_mode')==='live');this.sourceReady=config.mode==='demo'||liveSnapshotReady;this.snapshot=config.mode==='live'?(liveSnapshotReady?state.snapshot!:emptySnapshot(Date.now())):(state.snapshot??demo(Date.now()));this.lastSync=this.snapshot.synced
   if(!state.snapshot&&config.mode==='demo'){this.store.saveSnapshot(this.snapshot);this.store.meta('source_mode','demo')}
   if(config.mode==='live'&&!this.sourceReady)this.store.setError('真实模式未同步数据，请配置 SOURCE_URL')
   if(!state.grants.length&&config.mode==='demo'){
