@@ -14,7 +14,9 @@
     "smoke": "node scripts/smoke.mjs",
     "format": "prettier --write src scripts tests",
     "ui-smoke": "npm run build && node scripts/ui-smoke.mjs",
-    "preflight:live": "node scripts/live-preflight.mjs"
+    "preflight:live": "node scripts/live-preflight.mjs",
+    "live:local": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-live.ps1",
+    "source:local": "node scripts/local-source.mjs"
   },
   "build": {
     "appId": "com.klaus.photodesk",

@@ -21,6 +21,26 @@
 
 ## 2. 配置并预检
 
+### 本地快速尝试
+
+如果暂时没有正式数据接口，可以先开一个本机只读数据源模拟器。它只监听 `127.0.0.1`，不会对外开放。
+
+终端 A 执行：
+
+```powershell
+npm run source:local
+```
+
+终端 B 执行：
+
+```powershell
+npm run live:local
+```
+
+脚本会逐项读取 App ID、App Secret、Tenant Key 和数据源地址。App Secret 使用隐藏输入，配置只存在于当前 PowerShell 进程，不会写入项目文件。数据源地址可以填写 `http://127.0.0.1:18765/source`。
+
+拿到真实数据接口后，把数据源地址替换成公司批准的 HTTPS 地址即可。
+
 ```powershell
 $env:FEISHU_MODE="live"
 $env:FEISHU_APP_ID="cli_xxx"
