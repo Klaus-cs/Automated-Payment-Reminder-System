@@ -28,12 +28,14 @@
 终端 A 执行：
 
 ```powershell
+Set-Location 'D:\my_project\业务支持中心催发项目\Automated-Payment-Reminder-System'
 npm run source:local
 ```
 
 终端 B 执行：
 
 ```powershell
+Set-Location 'D:\my_project\业务支持中心催发项目\Automated-Payment-Reminder-System'
 npm run live:local
 ```
 
