@@ -91,4 +91,12 @@ describe('MVP local service',()=>{
   await app.execute({op:'enabled',value:true});await app.execute({op:'decide',key:b.key,action:'approve'});await app.execute({op:'dispatch',key:b.key,force:true})
   expect(privateCalls).toBe(0);expect(app.view().batch?.groupResult).toContain('群聊不可达');expect(app.view().batch?.status).toBe('群聊失败')
  })
+ it('requires a group chat in live delivery mode',async()=>{
+  const d=mkdtempSync(join(tmpdir(),'photodesk-'));dirs.push(d);const app=new AppService(join(d,'state.sqlite'));apps.push(app)
+  ;(app as any).feishu.mode='live';(app as any).feishu.send=async()=>{throw Error('不应发送私聊')}
+  const later=Date.now()+60*60*1000,date=day(later),time=bj(later).slice(11,16)
+  await app.execute({op:'plan',value:{time,days:[week(date)],exceptions:{},paused:false}});await app.execute({op:'prepare'});const b=app.view().batch!
+  await app.execute({op:'enabled',value:true});await app.execute({op:'decide',key:b.key,action:'approve'});await app.execute({op:'dispatch',key:b.key,force:true})
+  expect(app.view().batch?.status).toBe('群聊失败');expect(app.view().batch?.groupResult).toContain('未配置负责人群聊 ID')
+ })
 })

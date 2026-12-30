@@ -104,6 +104,7 @@ export class AppService {
   if(!this.sourceReady){this.store.audit('batch',b.key+' · 真实数据源未就绪，未发送');return}
   if(!fresh(this.snapshot,Date.now())){b.status='需重审';this.store.saveBatch(b);throw Error('数据超过 4 小时，无法发送')}
   if(Date.now()>b.end){b.status='已过期';this.store.saveBatch(b);this.store.audit('batch',b.key+' · 超过发送窗口');return}
+   if(this.feishu.mode==='live'&&!this.groupChatId){b.groupResult='发送失败 · 未配置负责人群聊 ID';b.status='群聊失败';this.store.saveBatch(b);this.store.audit('batch',b.key+' · 未配置负责人群聊，已阻止私聊分发');return}
   this.sending.add(b.key)
   try{
     const draft=this.safeDraft(b.draft??this.genericDraft(b.created));let requiresReview=false
