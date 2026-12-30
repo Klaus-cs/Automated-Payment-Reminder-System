@@ -65,12 +65,15 @@ PowerShell 示例：
 $env:FEISHU_MODE="live"
 $env:FEISHU_APP_ID="cli_由管理员提供"
 $env:FEISHU_APP_SECRET="由管理员安全注入"
+$env:FEISHU_TENANT_KEY="由飞书事件确认"
 $env:SOURCE_URL="https://公司批准的数据接口"
 $env:SOURCE_AUTH="可选的只读授权值"
 npm start
 ~~~
 
-数据源是现有 AI 整理后的只读 JSON 接口。程序启动同步时会自动追加当前月份参数 month=YYYY-MM。响应格式如下，字段名需要由业务方和技术方在联调前确认。
+正式联调前先执行 `npm run preflight:live`。命令只检查配置是否存在，不输出密钥或业务地址。缺少 App ID、App Secret、Tenant Key 或数据源地址时禁止启动正式联调。
+
+数据源是现有 AI 整理后的只读 JSON 接口。程序启动时会同步一次，运行期间每 30 分钟检查一次，自动追加当前月份参数 month=YYYY-MM。响应格式如下，字段名需要由业务方和技术方在联调前确认。
 
 ~~~json
 {
@@ -117,6 +120,8 @@ status 可使用 uploaded、dropped、missing、long_missing。催拍统计包�
 - 飞书应用密钥不进入安装包、日志、SQLite 业务表或卡片。
 - 发送结果未知时不自动重发，避免重复催拍。
 - 历史飞书消息可能由企业保留，停用只能阻止后续查询，不能保证收回已截图内容。
+
+提醒消息默认只包含通用说明和“查看我的进度”按钮，不携带区域名称、点位数量或其他区域明细。人工文案如果包含已配置区域名称会被拒绝保存。发送前会重新检查提醒开关、授权版本、当前待催拍点位和数据时效。重复审批、暂停、撤权、全部完成或点位变化不会直接重复发送。
 
 ## 已知 MVP 限制
 

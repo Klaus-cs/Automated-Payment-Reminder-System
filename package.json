@@ -13,7 +13,8 @@
     "pack": "npm run build && electron-builder --win nsis --x64 --publish never",
     "smoke": "node scripts/smoke.mjs",
     "format": "prettier --write src scripts tests",
-    "ui-smoke": "npm run build && node scripts/ui-smoke.mjs"
+    "ui-smoke": "npm run build && node scripts/ui-smoke.mjs",
+    "preflight:live": "node scripts/live-preflight.mjs"
   },
   "build": {
     "appId": "com.klaus.photodesk",

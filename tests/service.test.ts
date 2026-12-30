@@ -17,6 +17,8 @@ describe('MVP local service',()=>{
   expect(prepared?.status).toBe('待审核')
   expect(prepared?.lines.length).toBeGreaterThan(0)
   expect(prepared?.draft?.source).toBe('ai')
+  expect(prepared?.draft?.body).not.toContain('华北区域')
+  await app.execute({op:'enabled',value:true})
   await app.execute({op:'edit-draft',key:prepared!.key,title:'请关注今日拍摄进度',body:'请各区域负责人及时跟进待催拍点位。'})
   expect(app.view().batch?.draft?.source).toBe('manual')
   expect(app.view().batch?.draft?.body).toBe('请各区域负责人及时跟进待催拍点位。')
@@ -34,9 +36,41 @@ describe('MVP local service',()=>{
   await app.execute({op:'plan',value:{time,days:[week(date)],exceptions:{},paused:false}})
   await app.execute({op:'prepare'});const b=app.view().batch!
   const first=b.lines[0].id;await app.execute({op:'stop',id:first,reason:'测试停用'})
+  await app.execute({op:'enabled',value:true})
   await app.execute({op:'decide',key:b.key,action:'approve'})
   await app.execute({op:'dispatch',key:b.key,force:true})
   const item=app.view().batch!.lines.find((x:any)=>x.id===first)
   expect(item?.result).toContain('授权已变化')
+ })
+ it('prevents duplicate approval and pauses before sending',async()=>{
+  const d=mkdtempSync(join(tmpdir(),'photodesk-'));dirs.push(d);const app=new AppService(join(d,'state.sqlite'));apps.push(app)
+  const later=Date.now()+60*60*1000,date=day(later),time=bj(later).slice(11,16)
+  await app.execute({op:'plan',value:{time,days:[week(date)],exceptions:{},paused:false}});await app.execute({op:'prepare'});const b=app.view().batch!
+  await app.execute({op:'enabled',value:true});await app.execute({op:'decide',key:b.key,action:'approve'});const approved=app.view().batch?.approved
+  await app.execute({op:'decide',key:b.key,action:'approve'});expect(app.view().batch?.approved).toBe(approved)
+  await app.execute({op:'enabled',value:false});await app.execute({op:'dispatch',key:b.key,force:true});expect(app.view().batch?.status).toBe('已批准')
+ })
+ it('skips a region completed after approval',async()=>{
+  const d=mkdtempSync(join(tmpdir(),'photodesk-'));dirs.push(d);const app=new AppService(join(d,'state.sqlite'));apps.push(app)
+  const later=Date.now()+60*60*1000,date=day(later),time=bj(later).slice(11,16)
+  await app.execute({op:'plan',value:{time,days:[week(date)],exceptions:{},paused:false}});await app.execute({op:'prepare'});const b=app.view().batch!
+  await app.execute({op:'enabled',value:true});await app.execute({op:'decide',key:b.key,action:'approve'});for(const p of (app as any).snapshot.points.filter((x:any)=>x.area===b.lines[0].region))p.status='uploaded'
+  await app.execute({op:'dispatch',key:b.key,force:true});expect(app.view().batch?.lines.find(x=>x.id===b.lines[0].id)?.result).toContain('已完成')
+ })
+ it('edits are sanitized to a generic reminder',async()=>{
+  const d=mkdtempSync(join(tmpdir(),'photodesk-'));dirs.push(d);const app=new AppService(join(d,'state.sqlite'));apps.push(app)
+  const later=Date.now()+60*60*1000,date=day(later),time=bj(later).slice(11,16)
+  await app.execute({op:'plan',value:{time,days:[week(date)],exceptions:{},paused:false}});await app.execute({op:'prepare'});const b=app.view().batch!
+  await expect(app.execute({op:'edit-draft',key:b.key,title:'华北区域提醒',body:'华北区域有 10 个点位'})).rejects.toThrow('文案不能包含区域名称');await app.execute({op:'enabled',value:true});await app.execute({op:'decide',key:b.key,action:'approve'});await app.execute({op:'dispatch',key:b.key,force:true});expect(app.view().batch?.draft?.body).toContain('本人负责区域')
+ })
+ it('does not fall back to demo data in live mode',async()=>{
+  const d=mkdtempSync(join(tmpdir(),'photodesk-'));dirs.push(d);const app=new AppService(join(d,'state.sqlite'),{mode:'live',appId:'',appSecret:''});apps.push(app)
+  expect(app.view().demo).toBe(false);expect(app.view().connected).toBe(false);expect(app.view().ok).toBe(false)
+  await expect(app.execute({op:'sync'})).rejects.toThrow('真实模式未配置 SOURCE_URL')
+ })
+ it('does not retry a failed send automatically',async()=>{
+  const d=mkdtempSync(join(tmpdir(),'photodesk-'));dirs.push(d);const app=new AppService(join(d,'state.sqlite'));apps.push(app);let calls=0;(app as any).feishu.send=async()=>{calls++;throw Error('模拟未知结果')}
+  const later=Date.now()+60*60*1000,date=day(later),time=bj(later).slice(11,16)
+  await app.execute({op:'plan',value:{time,days:[week(date)],exceptions:{},paused:false}});await app.execute({op:'prepare'});const b=app.view().batch!;await app.execute({op:'enabled',value:true});await app.execute({op:'decide',key:b.key,action:'approve'});await app.execute({op:'dispatch',key:b.key,force:true});const first=calls;await expect(app.execute({op:'dispatch',key:b.key,force:true})).rejects.toThrow('批次尚未审核通过');expect(first).toBeGreaterThan(0);expect(calls).toBe(first)
  })
 })
