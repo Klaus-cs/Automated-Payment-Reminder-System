@@ -89,6 +89,6 @@ describe('MVP local service',()=>{
   const later=Date.now()+60*60*1000,date=day(later),time=bj(later).slice(11,16)
   await app.execute({op:'plan',value:{time,days:[week(date)],exceptions:{},paused:false}});await app.execute({op:'prepare'});const b=app.view().batch!
   await app.execute({op:'enabled',value:true});await app.execute({op:'decide',key:b.key,action:'approve'});await app.execute({op:'dispatch',key:b.key,force:true})
-  expect(privateCalls).toBe(0);expect(app.view().batch?.groupResult).toContain('群聊不可达');expect(app.view().batch?.status).toBe('已结束')
+  expect(privateCalls).toBe(0);expect(app.view().batch?.groupResult).toContain('群聊不可达');expect(app.view().batch?.status).toBe('群聊失败')
  })
 })

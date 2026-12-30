@@ -115,7 +115,7 @@ export class AppService {
     })
     if(this.groupChatId&&people.length&&!b.groupResult){
      try{const id=await this.feishu.sendGroupNotice(this.groupChatId,people,b.key);b.groupResult='已发送 · '+id;this.store.saveBatch(b)}
-     catch(e){b.groupResult='发送失败 · '+(e instanceof Error?e.message:'未知错误');b.status='已结束';this.store.saveBatch(b);this.store.audit('batch',b.key+' · 群聊提醒失败，已阻止私聊分发');return}
+     catch(e){b.groupResult='发送失败 · '+(e instanceof Error?e.message:'未知错误');b.status='群聊失败';this.store.saveBatch(b);this.store.audit('batch',b.key+' · 群聊提醒失败，已阻止私聊分发');return}
     }
    for(const line of b.lines){
     if(line.result?.startsWith('已受理')||line.result?.startsWith('发送失败'))continue

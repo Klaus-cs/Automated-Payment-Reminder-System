@@ -44,7 +44,7 @@ export type Grant={id:string,name:string,area:string,enabled:boolean,expires:num
 export const authorization=(g:Grant,now:number)=>!g.enabled?'已停用':g.expires<=now?'已过期':'已授权'
 export type Line={id:string,name:string,area:string,region:string,version:number,points:Point[],result?:string}
 export type Draft={title:string,body:string,source:'ai'|'manual',updated:number}
-export type Batch={key:string,date:string,send:number,end:number,created:number,source:number,approved?:number,draft?:Draft,lines:Line[],groupResult?:string,status:'提示中'|'待审核'|'已批准'|'已取消'|'已驳回'|'已结束'|'已过期'|'需重审'|'提示未确认'|'无需催拍'}
+export type Batch={key:string,date:string,send:number,end:number,created:number,source:number,approved?:number,draft?:Draft,lines:Line[],groupResult?:string,status:'提示中'|'待审核'|'已批准'|'已取消'|'已驳回'|'已结束'|'已过期'|'需重审'|'提示未确认'|'群聊失败'|'无需催拍'}
 export type Audit={time:number,kind:string,detail:string}
 export type Page='overview'|'pending'|'stores'
 export type Card={title:string,lines:string[],buttons:{name:string,token:string}[]}
