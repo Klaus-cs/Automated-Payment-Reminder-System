@@ -1,7 +1,7 @@
 import * as lark from '@larksuiteoapi/node-sdk'
 import type {Card,Identity} from './model'
 export type FeishuMode='demo'|'live'
-export type FeishuConfig={mode:FeishuMode;appId:string;appSecret:string;tenantKey?:string}
+export type FeishuConfig={mode:FeishuMode;appId:string;appSecret:string;tenantKey?:string;groupChatId?:string}
 export class Feishu {
  private client:any
  private ws:any
@@ -26,4 +26,15 @@ export class Feishu {
  close(){this.ws?.close?.({});this.ready=false}
  async send(user:string,card:Card,uuid:string){if(this.mode==='demo')return `demo-${uuid}`;if(!this.client)throw Error('飞书未配置');const content=JSON.stringify({schema:'2.0',config:{enable_forward:false},body:{elements:[{tag:'markdown',content:'**'+card.title+'**\\n'+card.lines.join('\\n')},{tag:'column_set',columns:card.buttons.map(b=>({tag:'column',elements:[{tag:'button',text:{tag:'plain_text',content:b.name},behaviors:[{type:'callback',value:{token:b.token}}]}]}))}]}});const r=await this.client.im.v1.message.create({params:{receive_id_type:'open_id'},data:{receive_id:user,msg_type:'interactive',content}});return r?.data?.message_id??`unknown-${uuid}`}
  async sendText(user:string,text:string,uuid:string){return this.send(user,{title:text,lines:[],buttons:[]},uuid)}
+ async sendGroupNotice(groupChatId:string,people:{id:string;name:string}[],uuid:string){
+  if(this.mode==='demo')return `demo-group-${uuid}`
+  if(!this.client)throw Error('飞书未配置')
+  if(!groupChatId)throw Error('未配置飞书群聊 ID')
+  const content=JSON.stringify({zh_cn:{title:'催拍提醒',content:[[
+   {tag:'text',text:'请相关负责人查看机器人私聊中的“查看我的进度”。群内不展示业务明细。 '},
+   ...people.flatMap((person,index)=>index?([{tag:'text',text:'、'},{tag:'at',user_id:person.id,user_name:person.name}]):[{tag:'at',user_id:person.id,user_name:person.name}])
+  ]]}})
+  const r=await this.client.im.v1.message.create({params:{receive_id_type:'chat_id'},data:{receive_id:groupChatId,msg_type:'post',content}})
+  return r?.data?.message_id??`unknown-group-${uuid}`
+ }
 }

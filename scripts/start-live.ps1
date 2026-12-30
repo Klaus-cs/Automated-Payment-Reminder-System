@@ -22,6 +22,7 @@ $env:FEISHU_APP_SECRET = Read-SecretValue 'Feishu App Secret (hidden input)'
 $env:FEISHU_TENANT_KEY = Read-Host 'Feishu Tenant Key (optional, OAuth can fill it later)'
 $env:SOURCE_URL = Read-RequiredValue 'Read-only source URL (local: http://127.0.0.1:18765/source)'
 $env:SOURCE_AUTH = Read-Host 'Source Authorization (optional)'
+$env:FEISHU_GROUP_CHAT_ID = Read-Host 'Feishu reminder group chat ID (optional, can configure in the desk)'
 
 Write-Host ''
 Write-Host 'Running live preflight. Secrets are not printed.' -ForegroundColor Cyan

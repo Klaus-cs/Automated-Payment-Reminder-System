@@ -74,4 +74,21 @@ describe('MVP local service',()=>{
   const later=Date.now()+60*60*1000,date=day(later),time=bj(later).slice(11,16)
   await app.execute({op:'plan',value:{time,days:[week(date)],exceptions:{},paused:false}});await app.execute({op:'prepare'});const b=app.view().batch!;await app.execute({op:'enabled',value:true});await app.execute({op:'decide',key:b.key,action:'approve'});await app.execute({op:'dispatch',key:b.key,force:true});const first=calls;await expect(app.execute({op:'dispatch',key:b.key,force:true})).rejects.toThrow('批次尚未审核通过');expect(first).toBeGreaterThan(0);expect(calls).toBe(first)
  })
+ it('sends one generic group reminder before private notices',async()=>{
+  const d=mkdtempSync(join(tmpdir(),'photodesk-'));dirs.push(d);const app=new AppService(join(d,'state.sqlite'),{mode:'demo',appId:'',appSecret:'',groupChatId:'oc_demo'});apps.push(app)
+  let groupCalls=0;let peopleCount=0
+  ;(app as any).feishu.sendGroupNotice=async(group:string,people:{id:string;name:string}[],uuid:string)=>{groupCalls++;expect(group).toBe('oc_demo');peopleCount=people.length;expect(uuid).toContain('-01');return 'group-message-1'}
+  const later=Date.now()+60*60*1000,date=day(later),time=bj(later).slice(11,16)
+  await app.execute({op:'plan',value:{time,days:[week(date)],exceptions:{},paused:false}});await app.execute({op:'prepare'});const b=app.view().batch!
+  await app.execute({op:'enabled',value:true});await app.execute({op:'decide',key:b.key,action:'approve'});await app.execute({op:'dispatch',key:b.key,force:true})
+  expect(groupCalls).toBe(1);expect(peopleCount).toBeGreaterThan(0);expect(app.view().batch?.groupResult).toContain('group-message-1');expect(app.view().batch?.lines.every(x=>x.result?.startsWith('已受理'))).toBe(true)
+ })
+ it('blocks private notices when the group reminder fails',async()=>{
+  const d=mkdtempSync(join(tmpdir(),'photodesk-'));dirs.push(d);const app=new AppService(join(d,'state.sqlite'),{mode:'demo',appId:'',appSecret:'',groupChatId:'oc_demo'});apps.push(app)
+  let privateCalls=0;(app as any).feishu.sendGroupNotice=async()=>{throw Error('群聊不可达')};(app as any).feishu.send=async()=>{privateCalls++;return 'private-message'}
+  const later=Date.now()+60*60*1000,date=day(later),time=bj(later).slice(11,16)
+  await app.execute({op:'plan',value:{time,days:[week(date)],exceptions:{},paused:false}});await app.execute({op:'prepare'});const b=app.view().batch!
+  await app.execute({op:'enabled',value:true});await app.execute({op:'decide',key:b.key,action:'approve'});await app.execute({op:'dispatch',key:b.key,force:true})
+  expect(privateCalls).toBe(0);expect(app.view().batch?.groupResult).toContain('群聊不可达');expect(app.view().batch?.status).toBe('已结束')
+ })
 })

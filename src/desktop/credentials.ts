@@ -2,7 +2,7 @@ import {safeStorage} from 'electron'
 import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {dirname,join} from 'node:path'
 
-export type DesktopRuntimeConfig={appId:string;appSecret:string;tenantKey:string;sourceUrl:string;sourceAuth:string}
+export type DesktopRuntimeConfig={appId:string;appSecret:string;tenantKey:string;sourceUrl:string;sourceAuth:string;groupChatId?:string}
 type EncryptedConfig={version:1;payload:string}
 
 function filePath(userData:string){return join(userData,'config','feishu-runtime.json')}
@@ -27,5 +27,5 @@ export function saveRuntimeConfig(userData:string,config:DesktopRuntimeConfig){
 export function runtimeConfigFromEnv():DesktopRuntimeConfig|undefined{
  const appId=process.env.FEISHU_APP_ID??'',appSecret=process.env.FEISHU_APP_SECRET??'',tenantKey=process.env.FEISHU_TENANT_KEY??''
  if(!appId||!appSecret)return
- return {appId,appSecret,tenantKey,sourceUrl:process.env.SOURCE_URL??'',sourceAuth:process.env.SOURCE_AUTH??''}
+ return {appId,appSecret,tenantKey,sourceUrl:process.env.SOURCE_URL??'',sourceAuth:process.env.SOURCE_AUTH??'',groupChatId:process.env.FEISHU_GROUP_CHAT_ID??''}
 }

@@ -10,6 +10,7 @@ export class AppService {
  private feishu:Feishu
  private appId:string
  private tenantKey:string
+ private groupChatId:string
  private lastSync=0
  private lastSourceAttempt=0
  private timer?:NodeJS.Timeout
@@ -18,18 +19,19 @@ export class AppService {
  private sending=new Set<string>()
  constructor(file:string,config:FeishuConfig={mode:'demo',appId:'',appSecret:''}){
   this.appId=config.appId||process.env.FEISHU_APP_ID||'';this.tenantKey=config.tenantKey||process.env.FEISHU_TENANT_KEY||''
-  this.store=new Store(file);const state=this.store.state();const liveSnapshotReady=Boolean(state.snapshot&&process.env.SOURCE_URL&&this.store.meta('source_mode')==='live');this.sourceReady=config.mode==='demo'||liveSnapshotReady;this.snapshot=config.mode==='live'?(liveSnapshotReady?state.snapshot!:emptySnapshot(Date.now())):(state.snapshot??demo(Date.now()));this.lastSync=this.snapshot.synced
+  this.store=new Store(file);const state=this.store.state();this.groupChatId=config.groupChatId||process.env.FEISHU_GROUP_CHAT_ID||state.groupChatId||'';const liveSnapshotReady=Boolean(state.snapshot&&process.env.SOURCE_URL&&this.store.meta('source_mode')==='live');this.sourceReady=config.mode==='demo'||liveSnapshotReady;this.snapshot=config.mode==='live'?(liveSnapshotReady?state.snapshot!:emptySnapshot(Date.now())):(state.snapshot??demo(Date.now()));this.lastSync=this.snapshot.synced
   if(!state.snapshot&&config.mode==='demo'){this.store.saveSnapshot(this.snapshot);this.store.meta('source_mode','demo')}
   if(config.mode==='live'&&!this.sourceReady)this.store.setError('真实模式未同步数据，请配置 SOURCE_URL')
   if(!state.grants.length&&config.mode==='demo'){
    for(const [id,name,area] of [['ou_demo01','张三','华北区域'],['ou_demo02','李四','江苏区域'],['ou_demo03','王五','粤东区域'],['ou_demo04','赵六','浙江区域']])this.store.addGrant({id,name,area,enabled:true,expires:Date.now()+30*86400000,version:1})
   }
-  this.feishu=new Feishu(config,(i,t)=>this.message(i,t),(i,v)=>this.card(i,v));this.feishu.start()
+  this.feishu=new Feishu({...config,groupChatId:this.groupChatId},(i,t)=>this.message(i,t),(i,v)=>this.card(i,v));this.feishu.start()
   if(config.mode==='live'&&process.env.SOURCE_URL)void this.sync().catch(e=>this.store.setError(e instanceof Error?e.message:'数据源同步失败'))
   this.timer=setInterval(()=>void this.tick(),30_000);this.timer.unref?.();void this.tick()
  }
  close(){if(this.timer)clearInterval(this.timer);this.feishu.close();this.store.close()}
  setTenantKey(tenantKey:string){this.tenantKey=tenantKey;this.feishu.setTenantKey(tenantKey)}
+ setGroupChatId(groupChatId:string){this.groupChatId=groupChatId.trim();this.store.setGroupChatId(this.groupChatId)}
  state():State{return {...this.store.state(),snapshot:this.snapshot}}
  async sync(url?:string,auth?:string){if(this.syncing)throw Error('数据源同步正在进行');this.syncing=true;this.lastSourceAttempt=Date.now();try{const endpoint=url??process.env.SOURCE_URL;if(!endpoint){if(this.feishu.mode==='live'){this.store.setError('真实模式未配置 SOURCE_URL');throw Error('真实模式未配置 SOURCE_URL')}this.snapshot=demo(Date.now());this.sourceReady=true;this.store.saveSnapshot(this.snapshot);this.store.meta('source_mode','demo');this.store.setError('演示数据 · 未连接真实数据源');return this.snapshot}const s=await readSource(endpoint,auth??process.env.SOURCE_AUTH);this.snapshot=s;this.sourceReady=true;this.lastSync=s.synced;this.store.saveSnapshot(s);this.store.meta('source_mode','live');this.store.setError('');return s}finally{this.syncing=false}}
  async execute(raw:unknown):Promise<Reply>{const c=command.parse(raw);const state=this.store.state();let card:Card|undefined
@@ -38,6 +40,7 @@ export class AppService {
    case 'sync': await this.sync();break
    case 'plan':this.store.setPlan(c.value);break
    case 'enabled':this.store.setEnabled(c.value);break
+   case 'group':this.setGroupChatId(c.value);break
    case 'bind':{const now=Date.now(),existing=state.grants.find(g=>g.id===c.value.id);if(existing&&existing.area!==c.value.area&&authorization(existing,now)==='已授权')throw Error('该 Open ID 已绑定其他区域，请先停用原授权');const g:Grant={id:c.value.id,name:c.value.name,area:c.value.area,enabled:true,expires:now+c.value.duration*86400000,version:(existing?.version??0)+1,app:this.appId,tenant:this.tenantKey};this.store.addGrant(g);break}
    case 'stop':this.store.stopGrant(c.id,c.reason);break
    case 'prepare':await this.prepare();break
@@ -48,7 +51,7 @@ export class AppService {
   }
   return {view:this.view(),card}
  }
- view(){const s=this.store.state(),areas=this.snapshot.areas.map(a=>({...a,...totals(this.snapshot.points.filter(p=>p.area===a.id))}));const summary=totals(this.snapshot.points);return {grants:s.grants,candidates:[],plan:s.plan,snapshot:undefined,batch:s.batch,history:s.history,error:s.error,enabled:s.enabled,revision:s.revision,demo:this.feishu.mode==='demo',connected:this.feishu.mode==='live'&&this.feishu.isReady(),now:Date.now(),source:this.snapshot.source,synced:this.snapshot.synced,areas,logs:this.store.logs(),summary,today:Date.now(),ok:this.sourceReady&&fresh(this.snapshot,Date.now())}}
+ view(){const s=this.store.state(),areas=this.snapshot.areas.map(a=>({...a,...totals(this.snapshot.points.filter(p=>p.area===a.id))}));const summary=totals(this.snapshot.points);return {grants:s.grants,candidates:[],plan:s.plan,snapshot:undefined,batch:s.batch,history:s.history,error:s.error,enabled:s.enabled,revision:s.revision,groupChatId:s.groupChatId,demo:this.feishu.mode==='demo',connected:this.feishu.mode==='live'&&this.feishu.isReady(),now:Date.now(),source:this.snapshot.source,synced:this.snapshot.synced,areas,logs:this.store.logs(),summary,today:Date.now(),ok:this.sourceReady&&fresh(this.snapshot,Date.now())}}
  private overview(g?:Grant):Card{const p=g?this.snapshot.points.filter(x=>x.area===this.snapshot.areas.find(a=>a.name===g.area)?.id):this.snapshot.points;const t=totals(p);return {title:g?g.area:'全国演示概览',lines:[`完成率 ${t.rate} · 已完成 ${t.done}/${t.all} · 待催拍 ${t.todo}`,`数据截至 ${new Date(this.snapshot.source).toLocaleString('zh-CN')}`],buttons:[{name:'待催拍明细',token:'pending'},{name:'刷新',token:'refresh'}]}}
  private denied():Card{return {title:'暂无查看权限',lines:['请联系催拍负责人确认授权'],buttons:[]}}
  private stale():Card{return {title:'数据暂不可用',lines:['数据源超过 4 小时未更新，请稍后重试'],buttons:[]}}
@@ -103,7 +106,17 @@ export class AppService {
   if(Date.now()>b.end){b.status='已过期';this.store.saveBatch(b);this.store.audit('batch',b.key+' · 超过发送窗口');return}
   this.sending.add(b.key)
   try{
-   const draft=this.safeDraft(b.draft??this.genericDraft(b.created));let requiresReview=false
+    const draft=this.safeDraft(b.draft??this.genericDraft(b.created));let requiresReview=false
+    const people=b.lines.flatMap(line=>{
+     const current=this.store.state().grants.find(g=>g.id===line.id)
+     const areaId=current?this.snapshot.areas.find(a=>a.name===current.area)?.id:undefined
+     const points=areaId?this.snapshot.points.filter(x=>x.area===areaId&&x.status!=='uploaded'&&x.status!=='long_missing'):[]
+     return current&&authorization(current,Date.now())==='已授权'&&points.length?[{id:current.id,name:current.name}]:[]
+    })
+    if(this.groupChatId&&people.length&&!b.groupResult){
+     try{const id=await this.feishu.sendGroupNotice(this.groupChatId,people,b.key);b.groupResult='已发送 · '+id;this.store.saveBatch(b)}
+     catch(e){b.groupResult='发送失败 · '+(e instanceof Error?e.message:'未知错误');b.status='已结束';this.store.saveBatch(b);this.store.audit('batch',b.key+' · 群聊提醒失败，已阻止私聊分发');return}
+    }
    for(const line of b.lines){
     if(line.result?.startsWith('已受理')||line.result?.startsWith('发送失败'))continue
     const current=this.store.state().grants.find(g=>g.id===line.id)

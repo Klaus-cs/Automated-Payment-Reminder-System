@@ -17,14 +17,15 @@ export class Store {
   try{this.db.exec("ALTER TABLE grants ADD COLUMN app TEXT NOT NULL DEFAULT ''")}catch{}
  }
  meta(k:string, v?:string){const q=this.db.prepare('SELECT v FROM meta WHERE k=?').get(k) as {v:string}|undefined;if(v!==undefined)this.db.prepare('INSERT INTO meta(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k,v);return q?.v}
- state():Pick<State,'grants'|'candidates'|'plan'|'snapshot'|'batch'|'history'|'error'|'enabled'|'revision'>{
+ state():Pick<State,'grants'|'candidates'|'plan'|'snapshot'|'batch'|'history'|'error'|'enabled'|'revision'|'groupChatId'>{
   const grants=this.db.prepare('SELECT id,name,area,enabled,expires,version,tenant,app FROM grants').all().map((x:any)=>({...x,enabled:Boolean(x.enabled)})) as Grant[]
   const rawPlan=this.meta('plan'),rawSnapshot=this.db.prepare('SELECT payload FROM snapshots ORDER BY synced DESC LIMIT 1').get() as {payload:string}|undefined
   const batches=this.db.prepare('SELECT payload FROM batches ORDER BY key DESC').all().map((x:any)=>JSON.parse(x.payload))
-  return {grants,candidates:[],plan:rawPlan?JSON.parse(rawPlan):{time:'10:15',days:[1,2,3,4,5,6,0],exceptions:{},paused:false},snapshot:rawSnapshot?JSON.parse(rawSnapshot.payload):undefined,batch:batches[0],history:batches.slice(1),error:this.meta('error')??'',enabled:this.meta('enabled')==='1',revision:Number(this.meta('revision')??0)}
+  return {grants,candidates:[],plan:rawPlan?JSON.parse(rawPlan):{time:'10:15',days:[1,2,3,4,5,6,0],exceptions:{},paused:false},snapshot:rawSnapshot?JSON.parse(rawSnapshot.payload):undefined,batch:batches[0],history:batches.slice(1),error:this.meta('error')??'',enabled:this.meta('enabled')==='1',revision:Number(this.meta('revision')??0),groupChatId:this.meta('group_chat_id')??''}
  }
  setPlan(plan:Plan){this.meta('plan',JSON.stringify(plan));this.audit('plan','排期已保存')}
  setEnabled(v:boolean){this.meta('enabled',v?'1':'0');this.audit('system',v?'提醒已启用':'提醒已暂停')}
+ setGroupChatId(id:string){this.meta('group_chat_id',id);this.audit('group',id?'已配置飞书群聊提醒':'已清除飞书群聊提醒')}
  setError(s:string){this.meta('error',s)}
  saveSnapshot(s:Snapshot){this.db.prepare('INSERT INTO snapshots(month,source,synced,payload) VALUES(?,?,?,?) ON CONFLICT(month) DO UPDATE SET source=excluded.source,synced=excluded.synced,payload=excluded.payload').run(s.month,s.source,s.synced,JSON.stringify(s))}
  addGrant(g:Grant){this.db.prepare('INSERT INTO grants(id,name,area,enabled,expires,version,tenant,app) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,area=excluded.area,enabled=excluded.enabled,expires=excluded.expires,version=excluded.version,tenant=excluded.tenant,app=excluded.app').run(g.id,g.name,g.area,g.enabled?1:0,g.expires,g.version,g.tenant??'',g.app??'');this.audit('grant',`${g.name} · ${g.area} · ${g.enabled?'授权':'停用'}`)}

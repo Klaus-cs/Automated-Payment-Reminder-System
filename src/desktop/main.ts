@@ -15,7 +15,7 @@ app.whenReady().then(()=>{
  if(fromEnv&&(forceConfig||!stored)){try{saveRuntimeConfig(app.getPath('userData'),fromEnv)}catch(e){console.warn(e instanceof Error?e.message:'飞书配置保存失败')}}
  if(runtime?.sourceUrl&&!process.env.SOURCE_URL)process.env.SOURCE_URL=runtime.sourceUrl
  if(runtime?.sourceAuth&&!process.env.SOURCE_AUTH)process.env.SOURCE_AUTH=runtime.sourceAuth
- const live=Boolean(runtime?.appId&&runtime?.appSecret);service=new AppService(data,{mode:live?'live':'demo',appId:runtime?.appId??'',appSecret:runtime?.appSecret??'',tenantKey:runtime?.tenantKey??''})
+ const live=Boolean(runtime?.appId&&runtime?.appSecret);service=new AppService(data,{mode:live?'live':'demo',appId:runtime?.appId??'',appSecret:runtime?.appSecret??'',tenantKey:runtime?.tenantKey??'',groupChatId:runtime?.groupChatId??''})
  ipcMain.handle('state',()=>service.view())
  ipcMain.handle('command',(_,c)=>service.execute(c))
  ipcMain.handle('feishu-login',async()=>{if(!runtime)throw Error('请先通过 live:local 完成首次飞书应用配置');const profile=await loginWithFeishu(runtime);if(profile.tenantKey){runtime.tenantKey=profile.tenantKey;service.setTenantKey(profile.tenantKey);try{saveRuntimeConfig(app.getPath('userData'),runtime)}catch(e){console.warn(e instanceof Error?e.message:'租户配置保存失败')}}return profile})
