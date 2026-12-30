@@ -29,6 +29,7 @@ export class AppService {
   this.timer=setInterval(()=>void this.tick(),30_000);this.timer.unref?.();void this.tick()
  }
  close(){if(this.timer)clearInterval(this.timer);this.feishu.close();this.store.close()}
+ setTenantKey(tenantKey:string){this.tenantKey=tenantKey;this.feishu.setTenantKey(tenantKey)}
  state():State{return {...this.store.state(),snapshot:this.snapshot}}
  async sync(url?:string,auth?:string){if(this.syncing)throw Error('数据源同步正在进行');this.syncing=true;this.lastSourceAttempt=Date.now();try{const endpoint=url??process.env.SOURCE_URL;if(!endpoint){if(this.feishu.mode==='live'){this.store.setError('真实模式未配置 SOURCE_URL');throw Error('真实模式未配置 SOURCE_URL')}this.snapshot=demo(Date.now());this.sourceReady=true;this.store.saveSnapshot(this.snapshot);this.store.meta('source_mode','demo');this.store.setError('演示数据 · 未连接真实数据源');return this.snapshot}const s=await readSource(endpoint,auth??process.env.SOURCE_AUTH);this.snapshot=s;this.sourceReady=true;this.lastSync=s.synced;this.store.saveSnapshot(s);this.store.meta('source_mode','live');this.store.setError('');return s}finally{this.syncing=false}}
  async execute(raw:unknown):Promise<Reply>{const c=command.parse(raw);const state=this.store.state();let card:Card|undefined

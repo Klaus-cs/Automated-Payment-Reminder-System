@@ -65,17 +65,19 @@ PowerShell 示例：
 $env:FEISHU_MODE="live"
 $env:FEISHU_APP_ID="cli_由管理员提供"
 $env:FEISHU_APP_SECRET="由管理员安全注入"
-$env:FEISHU_TENANT_KEY="由飞书事件确认"
+$env:FEISHU_TENANT_KEY="可选，首次授权后自动保存"
 $env:SOURCE_URL="https://公司批准的数据接口"
 $env:SOURCE_AUTH="可选的只读授权值"
 npm start
 ~~~
 
-正式联调前先执行 `npm run preflight:live`。命令只检查配置是否存在，不输出密钥或业务地址。缺少 App ID、App Secret、Tenant Key 或数据源地址时禁止启动正式联调。
+正式联调前先执行 `npm run preflight:live`。命令只检查配置是否存在，不输出密钥或业务地址。缺少 App ID、App Secret 或数据源地址时禁止启动正式联调。Tenant Key 可以在飞书授权登录后自动取得。
 
-本地试用需要先进入项目目录。可以在一个终端运行 `Set-Location 'D:\my_project\业务支持中心催发项目\Automated-Payment-Reminder-System'; npm run source:local`，再在另一个终端运行同样的 `Set-Location` 后执行 `npm run live:local`。启动脚本会隐藏读取 App Secret，并将配置限制在当前 PowerShell 进程中。首次 live 启动成功后，应用会使用 Windows 安全存储保存配置，后续可直接执行 `npm start`，在安全风控看台点击“飞书授权登录”。再次执行 `live:local` 会覆盖本机已保存的旧配置。真实飞书连接仍需要企业自建应用的有效 App ID、App Secret、Tenant Key 和已授权的机器人能力。
+本地试用需要先进入项目目录。可以在一个终端运行 `Set-Location 'D:\my_project\业务支持中心催发项目\Automated-Payment-Reminder-System'; npm run source:local`，再在另一个终端运行同样的 `Set-Location` 后执行 `npm run live:local`。启动脚本会隐藏读取 App Secret，并将配置限制在当前 PowerShell 进程中。首次 live 启动成功后，应用会使用 Windows 安全存储保存配置，后续可直接执行 `npm start`，在安全风控看台点击“飞书授权登录”。再次执行 `live:local` 会覆盖本机已保存的旧配置。真实飞书连接需要企业自建应用的有效 App ID、App Secret 和已授权的机器人能力，Tenant Key 会在授权成功后保存。
 
 OAuth 回调默认使用 `http://localhost:18888/oauth/callback`。请将这个完整地址加入飞书应用的安全设置重定向 URL。应用使用 PKCE 和 state 校验，回调服务只监听本机地址。
+
+飞书应用后台配置清单见 `docs/FEISHU-APP-SETUP.md`。
 
 数据源是现有 AI 整理后的只读 JSON 接口。程序启动时会同步一次，运行期间每 30 分钟检查一次，自动追加当前月份参数 month=YYYY-MM。响应格式如下，字段名需要由业务方和技术方在联调前确认。
 

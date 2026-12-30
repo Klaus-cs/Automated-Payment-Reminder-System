@@ -7,7 +7,7 @@
 由飞书管理员和数据方准备以下内容。
 
 - 企业自建应用的 App ID 和 App Secret
-- 当前企业的 Tenant Key
+- 当前企业的 Tenant Key（可在首次 OAuth 授权后自动取得）
 - 已启用机器人能力的测试应用
 - `im.message.receive_v1` 事件
 - `card.action.trigger` 回调
@@ -39,7 +39,7 @@ Set-Location 'D:\my_project\业务支持中心催发项目\Automated-Payment-Rem
 npm run live:local
 ```
 
-脚本会逐项读取 App ID、App Secret、Tenant Key 和数据源地址。App Secret 使用隐藏输入，配置只存在于当前 PowerShell 进程，不会写入项目文件。数据源地址可以填写 `http://127.0.0.1:18765/source`。
+脚本会逐项读取 App ID、App Secret、可选 Tenant Key 和数据源地址。App Secret 使用隐藏输入，配置只存在于当前 PowerShell 进程，不会写入项目文件。数据源地址可以填写 `http://127.0.0.1:18765/source`。Tenant Key 留空时会在 OAuth 授权成功后自动保存。
 
 拿到真实数据接口后，把数据源地址替换成公司批准的 HTTPS 地址即可。
 
@@ -49,7 +49,7 @@ npm run live:local
 $env:FEISHU_MODE="live"
 $env:FEISHU_APP_ID="cli_xxx"
 $env:FEISHU_APP_SECRET="受控注入"
-$env:FEISHU_TENANT_KEY="tenant_xxx"
+$env:FEISHU_TENANT_KEY="可选，OAuth 授权后自动保存"
 $env:SOURCE_URL="https://公司批准的只读接口"
 $env:SOURCE_AUTH="可选，只读授权值"
 
@@ -107,4 +107,4 @@ npm start
 
 ## 7. 当前明确阻塞
 
-本仓库无法替你生成企业 App Secret、Tenant Key、区域负责人 Open ID 或真实数据接口。没有这些受控配置，只能完成代码和模拟联调，不能声称真实飞书投递已通过。拿到测试配置后，按本清单执行并保存脱敏验收记录。
+本仓库无法替你生成企业 App ID、App Secret、区域负责人 Open ID 或真实数据接口。没有这些受控配置，只能完成代码和模拟联调，不能声称真实飞书投递已通过。Tenant Key 可以通过首次 OAuth 授权自动写入。拿到测试配置后，按本清单执行并保存脱敏验收记录。

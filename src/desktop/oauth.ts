@@ -3,7 +3,7 @@ import {createServer} from 'node:http'
 import {shell} from 'electron'
 import type {DesktopRuntimeConfig} from './credentials'
 
-export type FeishuLoginProfile={openId:string;name:string;email?:string}
+export type FeishuLoginProfile={openId:string;name:string;email?:string;tenantKey?:string}
 const authorizationEndpoint='https://accounts.feishu.cn/open-apis/authen/v1/authorize'
 const tokenEndpoint='https://accounts.feishu.cn/oauth/v3/token'
 const userInfoEndpoint='https://open.feishu.cn/open-apis/authen/v1/user_info'
@@ -49,7 +49,7 @@ async function userInfo(token:string){
  const response=await fetch(userInfoEndpoint,{headers:{Authorization:`Bearer ${token}`}})
  const body=await response.json() as any,data=body?.data??body
  if(!response.ok||body?.code&&body.code!==0||!data?.open_id)throw Error(`飞书用户信息读取失败：${body?.msg??response.status}`)
- return {openId:String(data.open_id),name:String(data.name??data.en_name??data.open_id),email:data.email?String(data.email):undefined}
+ return {openId:String(data.open_id),name:String(data.name??data.en_name??data.open_id),email:data.email?String(data.email):undefined,tenantKey:data.tenant_key?String(data.tenant_key):undefined}
 }
 
 export async function loginWithFeishu(config:DesktopRuntimeConfig):Promise<FeishuLoginProfile>{

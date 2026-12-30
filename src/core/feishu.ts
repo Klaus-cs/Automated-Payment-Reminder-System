@@ -22,6 +22,7 @@ export class Feishu {
   this.ws.start({eventDispatcher:dispatcher})
  }
  isReady(){return this.mode==='demo'||this.ready}
+ setTenantKey(tenantKey:string){this.config.tenantKey=tenantKey}
  close(){this.ws?.close?.({});this.ready=false}
  async send(user:string,card:Card,uuid:string){if(this.mode==='demo')return `demo-${uuid}`;if(!this.client)throw Error('飞书未配置');const content=JSON.stringify({schema:'2.0',config:{enable_forward:false},body:{elements:[{tag:'markdown',content:'**'+card.title+'**\\n'+card.lines.join('\\n')},{tag:'column_set',columns:card.buttons.map(b=>({tag:'column',elements:[{tag:'button',text:{tag:'plain_text',content:b.name},behaviors:[{type:'callback',value:{token:b.token}}]}]}))}]}});const r=await this.client.im.v1.message.create({params:{receive_id_type:'open_id'},data:{receive_id:user,msg_type:'interactive',content}});return r?.data?.message_id??`unknown-${uuid}`}
  async sendText(user:string,text:string,uuid:string){return this.send(user,{title:text,lines:[],buttons:[]},uuid)}

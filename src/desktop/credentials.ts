@@ -26,6 +26,6 @@ export function saveRuntimeConfig(userData:string,config:DesktopRuntimeConfig){
 
 export function runtimeConfigFromEnv():DesktopRuntimeConfig|undefined{
  const appId=process.env.FEISHU_APP_ID??'',appSecret=process.env.FEISHU_APP_SECRET??'',tenantKey=process.env.FEISHU_TENANT_KEY??''
- if(!appId||!appSecret||!tenantKey)return
+ if(!appId||!appSecret)return
  return {appId,appSecret,tenantKey,sourceUrl:process.env.SOURCE_URL??'',sourceAuth:process.env.SOURCE_AUTH??''}
 }
