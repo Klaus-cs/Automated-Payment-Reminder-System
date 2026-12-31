@@ -14,6 +14,11 @@ try{
  await page.addInitScript(s=>{window.photodesk={state:async()=>s,command:async()=>({view:s}),open:async()=>{}}},state)
  await page.goto('http://127.0.0.1:4174/')
  await page.waitForTimeout(1000);console.log('BODY',await page.locator('body').innerText());await page.locator('h1').waitFor({timeout:5000})
+ if((await page.locator('body').innerText()).includes('配置飞书催拍工作台')){
+  assert(await page.locator('input[placeholder="cli_xxx"]').count()===1)
+  assert((await page.locator('body').innerText()).includes('打开飞书开发者平台'))
+  await page.locator('button', {hasText:'今日概况'}).click()
+ }
  assert((await page.locator('body').innerText()).includes('拍摄进度与催拍状态'))
  assert((await page.locator('body').innerText()).includes('AI 生成提醒文案'))
  assert(await page.locator('textarea').inputValue()==='请各区域负责人及时跟进待催拍点位。')

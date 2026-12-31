@@ -1,1 +1,1 @@
-declare global {interface Window {photodesk:{state:()=>Promise<any>,command:(c:unknown)=>Promise<any>,open:(url:string)=>Promise<void>,login:()=>Promise<{openId:string;name:string;email?:string;tenantKey?:string}>}}}export {}
+declare global {interface Window {photodesk:{state:()=>Promise<any>,command:(c:unknown)=>Promise<any>,open:(url:string)=>Promise<void>,login:()=>Promise<{openId:string;name:string;email?:string;tenantKey?:string}>,configure:(c:unknown)=>Promise<any>}}}export {}
