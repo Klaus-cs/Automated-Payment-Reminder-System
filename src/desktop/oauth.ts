@@ -55,6 +55,6 @@ async function userInfo(token:string){
 export async function loginWithFeishu(config:DesktopRuntimeConfig):Promise<FeishuLoginProfile>{
  if(!config.appId||!config.appSecret)throw Error('请先完成飞书应用配置')
  const state=randomUUID(),pkce=createPkce(),url=new URL(authorizationEndpoint)
- url.searchParams.set('client_id',config.appId);url.searchParams.set('response_type','code');url.searchParams.set('redirect_uri',redirectUri);url.searchParams.set('scope','auth:user.id:read');url.searchParams.set('state',state);url.searchParams.set('code_challenge',pkce.challenge);url.searchParams.set('code_challenge_method','S256');url.searchParams.set('prompt','consent')
+ url.searchParams.set('client_id',config.appId);url.searchParams.set('response_type','code');url.searchParams.set('redirect_uri',redirectUri);url.searchParams.set('scope','contact:user.base:readonly');url.searchParams.set('state',state);url.searchParams.set('code_challenge',pkce.challenge);url.searchParams.set('code_challenge_method','S256');url.searchParams.set('prompt','consent')
  const codePromise=receiveCode(state);await shell.openExternal(url.toString());return userInfo(await exchangeCode(config,await codePromise,pkce.verifier))
 }
