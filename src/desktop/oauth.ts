@@ -5,7 +5,7 @@ import type {DesktopRuntimeConfig} from './credentials'
 
 export type FeishuLoginProfile={openId:string;name:string;email?:string;tenantKey?:string}
 const authorizationEndpoint='https://accounts.feishu.cn/open-apis/authen/v1/authorize'
-const tokenEndpoint='https://accounts.feishu.cn/oauth/v3/token'
+const tokenEndpoint='https://open.feishu.cn/open-apis/authen/v2/oauth/token'
 const userInfoEndpoint='https://open.feishu.cn/open-apis/authen/v1/user_info'
 const redirectUri=process.env.FEISHU_OAUTH_REDIRECT_URI??'http://localhost:18888/oauth/callback'
 
@@ -39,9 +39,10 @@ async function receiveCode(expectedState:string){
 }
 
 async function exchangeCode(config:DesktopRuntimeConfig,code:string,verifier:string){
- const response=await fetch(tokenEndpoint,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',client_id:config.appId,client_secret:config.appSecret,code,redirect_uri:redirectUri,code_verifier:verifier})})
+ const response=await fetch(tokenEndpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({grant_type:'authorization_code',client_id:config.appId,client_secret:config.appSecret,code,redirect_uri:redirectUri,code_verifier:verifier})})
  const body=await response.json() as any,data=body?.data??body
- if(!response.ok||body?.code&&body.code!==0||!data?.access_token)throw Error(`飞书 token 交换失败：${body?.msg??response.status}`)
+ const detail=body?.error_description??body?.error??body?.msg??`HTTP ${response.status}`
+ if(!response.ok||body?.code&&body.code!==0||!data?.access_token)throw Error(`飞书 token 交换失败：${detail}`)
  return String(data.access_token)
 }
 
